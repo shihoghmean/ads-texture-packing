@@ -2,22 +2,19 @@
 \documentclass[12pt,a4paper,fontset=windows]{ctexart}
 
 \usepackage{geometry}
-\geometry{left=2.4cm,right=2.4cm,top=2.4cm,bottom=2.4cm}
+\geometry{left=2.4cm,right=2.4cm,top=2.2cm,bottom=2.2cm}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{colortbl}
 \usepackage{array}
-\usepackage{longtable}
 \usepackage{float}
 \usepackage{caption}
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{amsmath}
 \usepackage{amssymb}
-\usepackage{amsthm}
 \usepackage{listings}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{placeins}
 \usepackage[nobottomtitles*]{titlesec}
 \usepackage[hidelinks]{hyperref}
 
@@ -28,28 +25,22 @@
 
 % PR 互评匿名阶段：封面、分工、PDF 元数据一律不含姓名、学号、真实组号与环境标识
 \hypersetup{
-  pdftitle={Texture Packing: Certified Adaptive Skyline Approximation and Factor Analysis},
+  pdftitle={Texture Packing: Certified Adaptive Skyline Approximation},
   pdfauthor={},
   pdfsubject={},
   pdfkeywords={},
   pdfcreator={},
-  pdfcreationdate={D:20261130213000+08'00'},
-  pdfmoddate={D:20261130213000+08'00'}
+  pdfcreationdate={D:20261203180000+08'00'},
+  pdfmoddate={D:20261203180000+08'00'}
 }
 
-% 章标题沿用课程要求格式：Chapter N: Title，下配细横线分隔
 \titleformat{\section}{\raggedright\bfseries\fontsize{14}{17}\selectfont}{Chapter \thesection:}{0.85em}{}[{\color{black}\titlerule[0.9pt]}]
-\titlespacing*{\section}{0pt}{1.35em}{0.65em}
+\titlespacing*{\section}{0pt}{1.3em}{0.6em}
 \titleformat{\subsection}{\raggedright\bfseries\fontsize{12}{15}\selectfont}{\thesubsection}{0.7em}{}[{\color{black}\titlerule[0.4pt]}]
-\titlespacing*{\subsection}{0pt}{1.15em}{0.5em}
-\titleformat{\subsubsection}{\raggedright\bfseries}{\thesubsubsection}{0.6em}{}
-
-\theoremstyle{plain}
-\newtheorem{theorem}{定理}
-\newtheorem{lemma}{引理}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.48em}
 
 \lstdefinestyle{pseudo}{
-  basicstyle=\ttfamily\small,
+  basicstyle=\ttfamily\footnotesize,
   columns=fullflexible,
   keepspaces=true,
   frame=single,
@@ -58,10 +49,9 @@
   backgroundcolor=\color{gray!5},
   xleftmargin=0.5em,
   xrightmargin=0.5em,
-  aboveskip=0.55em,
-  belowskip=0.55em,
-  breaklines=true,
-  escapeinside={(*@}{@*)}
+  aboveskip=0.5em,
+  belowskip=0.5em,
+  breaklines=true
 }
 \lstset{style=pseudo}
 
@@ -70,7 +60,7 @@
 
 \pagestyle{plain}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.46em}
+\setlength{\parskip}{0.45em}
 \setlength{\emergencystretch}{2em}
 
 \begin{document}
@@ -80,13 +70,13 @@
 %=====================================================================
 \begin{titlepage}
 \centering
-\vspace*{1.6cm}
+\vspace*{1.8cm}
 {\fontsize{13}{16}\selectfont Advanced Data Structures and Algorithm Analysis --- Project 6\par}
 
 \vspace{1.2cm}
 {\bfseries\fontsize{24}{31}\selectfont Texture Packing:\par}
 \vspace{0.45em}
-{\bfseries\fontsize{19}{26}\selectfont Certified Adaptive Skyline Approximation and Empirical Factor Analysis\par}
+{\bfseries\fontsize{20}{27}\selectfont Certified Adaptive Skyline Approximation\par}
 
 \vspace{1.8cm}
 {\bfseries\fontsize{16}{20}\selectfont Member A\hspace{2.2em}Member B}
@@ -95,507 +85,225 @@
 {\fontsize{12}{15}\selectfont Group: [Anonymous for Peer Review]}
 
 \vspace{1.0cm}
-{\bfseries\fontsize{13}{16}\selectfont Date: 2026-11-30}
+{\bfseries\fontsize{13}{16}\selectfont Date: 2026-12-03}
 \end{titlepage}
 
 %=====================================================================
 \section{Introduction}
 
-\subsection{问题定义与评估口径}
+\subsection{问题描述与下界口径}
 
-纹理装箱（Texture Packing）在组合优化中对应二维有向条带装箱问题（2D Orthogonal Strip Packing, 2SP）。给定固定宽度 $W \in \mathbb{Z}^+$ 的半无限条带与 $N$ 个轴对齐矩形纹理 $R_i = (w_i, h_i)$（满足 $1 \le w_i \le W,\ h_i \ge 1$，标准模型禁止旋转），要求为每个矩形分配左下角整数坐标 $(x_i, y_i)$，满足边界约束 $0 \le x_i \le W - w_i,\ y_i \ge 0$ 与两两内部不相交条件
+纹理装箱（Texture Packing）即二维有向条带装箱问题（2D Strip Packing）：给定固定宽度 $W$ 的半无限条带与 $N$ 个轴对齐矩形纹理 $(w_i, h_i)$（满足 $1 \le w_i \le W,\ h_i \ge 1$，不允许旋转），要求为每个矩形分配整数左下角坐标 $(x_i, y_i)$，在 $[0, W]\times[0, +\infty)$ 内两两内部不相交，并最小化总高度 $H = \max_i (y_i + h_i)$。
+
+在 $N = 10\,000$ 规模下无法在多项式时间内求得精确最优高度 $\mathrm{OPT}$。为在 $N = 10$ 至 $10\,000$ 范围内评估近似比，本文采用两套口径：对任意随机分布，计算三组分可证明下界
 \[
-(x_i + w_i \le x_j) \lor (x_j + w_j \le x_i) \lor (y_i + h_i \le y_j) \lor (y_j + h_j \le y_i), \qquad \forall\, i \neq j,
+\mathrm{LB} = \max\!\left(\left\lceil\frac{\sum_{i=1}^N w_i h_i}{W}\right\rceil,\ \max_i h_i,\ \sum_{2w_i > W} h_i\right) \le \mathrm{OPT},
 \]
-并最小化装箱总高度 $H = \max_{1 \le i \le N} (y_i + h_i)$。
+其中第三项源于宽度严格大于 $W/2$ 的任意两件矩形必然在条带中线处水平重叠，因而纵向上两两互斥，取 $H/\mathrm{LB}$ 作近似比保守上界；同时通过递归断头台切分完整 $W\times H^*$ 画布生成零浪费实例，直接获得无松弛误差的精确 $\mathrm{OPT} = H^*$。
 
-当所有矩形高度相等时，该问题直接退化为经典一维装箱问题，因而为强 NP-难问题：在 $N$ 达到 $10\,000$ 时无法在多项式时间内求得精确最优高度 $\mathrm{OPT}(I)$。为在 $N \in [10, 10\,000]$ 全尺度上客观度量近似比 $\rho = H / \mathrm{OPT}$，本报告同时采用两套互补口径：
-\begin{enumerate}[leftmargin=1.8em,itemsep=0.12em,topsep=0.18em]
-  \item \textbf{三组分可证明下界 $\mathrm{LB}(I)$}：结合面积下界 $LB_{\mathrm{area}} = \lceil \sum w_i h_i / W \rceil$、单件最高下界 $h_{\max} = \max_i h_i$ 与宽件互斥下界 $LB_{\mathrm{wide}} = \sum_{2w_i > W} h_i$，取 $\mathrm{LB}(I) = \max(LB_{\mathrm{area}}, h_{\max}, LB_{\mathrm{wide}}) \le \mathrm{OPT}(I)$，以 $\hat{\rho} = H / \mathrm{LB}$ 作为真实近似比的严格上界；
-  \item \textbf{递归断头台零浪费基准}：从一块完整的 $W \times H^*$ 画布反复一分为二切出恰好 $N$ 块矩形，使 $\sum w_i h_i = W H^*$ 且存在高度为 $H^*$ 的无重叠拼合，从而在直至 $N = 10\,000$ 的规模上获得无下界松弛误差的精确 $\mathrm{OPT} = H^*$。
-\end{enumerate}
+\subsection{报告结构}
 
-\subsection{报告主线}
-
-现有多项式时间方法存在明显的结构断裂：经典棚架算法（NFDH、FFDH、BFDH）拥有严格渐近近似界，但每层按最高矩形封顶，层内较矮矩形上方的垂直空间完全无法回收，且带有 $+h_{\max}$ 加性项；经典静态天际线启发式（Skyline-BL）虽能打破棚架分层，却缺乏常数级最坏近似比保证，且在宽条带下退化为二次时间。
-
-为此，本文提出严格 $O(N \log N)$ 的\textbf{认证自适应天际线算法（CAS）}，将其与五种已知条带算法（NFDH、线段树 FFDH、平衡树 BFDH、Sleator、Skyline-BL）放在同一 C++17 框架下实现与验证。第 2 章完成下界与理论近似界证明、给出 CAS 与五种对照算法的数据结构与伪代码；第 3 章汇报四层正确性自检、真实排查记录、$N = 10$ 至 $10\,000$ 的运行时间表与曲线，以及五大实验族的多因子近似比数据；第 4 章拆解高分辨率宽条带下的复杂度分化、系统剖析影响近似比的六大因素，并在 Bonus 节完成六算法全景对比与模型变体讨论。
+本文设计了一个严格 $O(N\log N)$ 且带最坏近似比保证的认证自适应天际线算法（\code{CAS}），并在同一 C++17 框架下与四种经典条带算法（\code{NFDH}、\code{FFDH}、\code{BFDH}、\code{Sleator}）对比。第 2 章说明算法设计与数据结构；第 3 章给出自检结果、$N=10$ 至 $10\,000$ 运行时间表与曲线，以及不同宽高分布的实测；第 4 章分析复杂度、影响近似比的各类因素与 Bonus 算法比较。
 
 %=====================================================================
 \section{Data Structure / Algorithm Specification}
 
-\subsection{三组分下界与五种已知条带算法（Bonus 对照组）}
+\subsection{本文算法：认证自适应天际线（\texorpdfstring{\code{CAS}}{CAS}）}
 
-任何可行装箱的高度都不低于面积比与最高矩形，而在非旋转模型中还存在一条针对宽矩形的紧下界：
+传统棚架算法每层按最高矩形封顶，较矮矩形上方的垂直空间全部浪费；纯贪心天际线虽然能回收层顶空隙，但单靠宽度或高度某一种选件规则会在相反分布上失手，且缺乏常数级最坏近似比证明。\code{CAS} 用两阶段结构同时解决这两个问题：
 
-\begin{lemma}[宽矩形互斥下界]
-对任意实例 $I$，所有满足 $2 w_i > W$ 的矩形在任意合法装箱中的纵向投影区间 $[y_i, y_i + h_i)$ 两两不相交，因而 $\mathrm{OPT}(I) \ge LB_{\mathrm{wide}}(I) = \sum_{2w_i > W} h_i$。
-\end{lemma}
+\textbf{阶段 1：贴高墙谷底优先天际线（双选件策略）。}借鉴谷底最佳适配启发式\cite{burke2004,imahori2010}，将当前上轮廓存为数组双向链表（每个水平段打包为 \code{SkyNode\{x, len, y, prev, next, alive\}}），配合手写 1-indexed 二叉最小堆 \code{ValleyMinHeap} 每次弹出最低（平局最左）存活谷底 $[x, x+g)$。任何分裂或合并均把旧段 \code{alive} 置 \code{false} 并追加新结点，再合并相邻等高段，维持「相邻存活段高度严格不等」不变式。
 
-\begin{proof}
-任取两件满足 $w_i, w_j > W/2$ 的不同矩形。由边界约束 $0 \le x_i \le W - w_i < W/2$ 及 $x_i + w_i > W/2$，两者的水平投影开区间 $(x_i, x_i + w_i)$ 与 $(x_j, x_j + w_j)$ 均包含条带中线 $x = W/2$，故在横向上必严格相交。为满足二维不重叠条件，其纵向开区间 $(y_i, y_i + h_i)$ 与 $(y_j, y_j + h_j)$ 必须互不相交，因此全部宽矩形的高度之和不超过总高度 $\mathrm{OPT}(I)$。
-\end{proof}
-
-由此得 $\mathrm{LB}(I) = \max\big(\lceil \sum w_i h_i / W \rceil,\ h_{\max},\ LB_{\mathrm{wide}}(I)\big) \le \mathrm{OPT}(I)$。源码 \code{packers.cpp} 实现了五种经典已知条带装箱算法作为对照，其中棚架类统一按 $(h\downarrow, w\downarrow, \mathrm{id}\uparrow)$ 排序（总览见表~\ref{tab:algo_overview}）：
-
-\begin{enumerate}[leftmargin=1.6em,itemsep=0.22em,topsep=0.15em]
-  \item \textbf{\code{nfdh}（Next-Fit Decreasing Height\cite{cgjt1980}）}：仅在当前最顶层水平顺排，放不下即永久封层并按当前矩形高度新开一层。扫描耗时 $O(N)$，总时间 $O(N \log N)$，满足 $H_{\mathrm{NFDH}} \le 2 \cdot LB_{\mathrm{area}} + h_{\max} \le 3\,\mathrm{OPT}$。
-  \item \textbf{\code{ffdh}（First-Fit Decreasing Height\cite{cgjt1980}，线段树加速）}：每件放入能容纳它的编号最小（最低）既有棚架。朴素线性扫层在宽矩形占比高时退化为 $O(N^2)$；本文用 1-indexed 迭代最大值线段树 \code{ShelfSegTree} 维护各层剩余宽度，每次从根优先走左子树查询最左满足 $\mathrm{rem} \ge w_i$ 的叶子，将时间压至严格 $O(N \log N)$。理论界 $H_{\mathrm{FFDH}} \le 1.7\,\mathrm{OPT} + h_{\max}$。
-  \item \textbf{\code{bfdh}（Best-Fit Decreasing Height\cite{cgjt1980}，平衡树加速）}：放入能容纳当前矩形且残余水平缝最小的棚架。以 \code{std::multiset<pair<int,int>>} 按 $(\mathrm{rem}, \mathrm{shelfId})$ 索引所有未满棚架，调用 \code{lower\_bound(\{w, -1\})} 在 $O(\log N)$ 内命中目标层，总时间 $O(N \log N)$，理论界同为 $1.7\,\mathrm{OPT} + h_{\max}$。
-  \item \textbf{\code{sleator}（Sleator 分半条带算法\cite{sleator1980}）}：令半宽 $W_h = \lfloor W/2 \rfloor$、右半起点 $x_R = W - W_h$。先将所有宽件（$w_i > W_h$）贴左壁竖叠至高度 $h_0$；再将窄件（$w_i \le W_h$）按高度降序在 $y = h_0$ 上按全宽 $W$ 铺首层 $S_0$（层高 $h_1$），记首个右边缘大于 $x_R$ 的窄件高度为 $h_r$（无则 0），定出左半基线 $y_L = h_0 + h_1$ 与右半基线 $y_R = h_0 + h_r$；此后每轮选较低基线一侧按 Next-Fit 铺一整层（宽 $W_h$）。时间 $O(N \log N)$，其绝对近似比由定理~\ref{thm:sleator} 给出。
-  \item \textbf{\code{skyline\_bl}（Skyline Bottom-Left Decreasing Height\cite{jylanki2010}）}：按高度降序静态枚举矩形，扫描当前 $S$ 段天际线的全部左端锚点，取支撑顶高 $y + h_i$ 最小、平局取下方封死空洞面积最小的位置落位并合并等高邻段。最坏时间 $O(N^2)$（实际 $O(N \cdot S)$），无紧常数最坏近似界。
-\end{enumerate}
-
-\begin{theorem}[Sleator 绝对 2.5-近似界（含奇偶整数条带宽度统一）]
-\label{thm:sleator}
-对任意整数宽度 $W \ge 1$ 与合法实例 $I$，Sleator 算法输出高度满足
-\[
-H_{\mathrm{Sleator}}(I) \le 2\,\mathrm{LB}(I) + \frac{1}{2} h_{\max} \le 2.5\,\mathrm{OPT}(I).
-\]
-\end{theorem}
-
-\begin{proof}
-若不存在窄件，或所有半层均未超过首层顶高 $h_0 + h_1$，则 $H = h_0 + h_1 \le LB_{\mathrm{wide}} + h_{\max} \le 2\,\mathrm{LB} \le 2\,\mathrm{OPT}$。否则设阶段 3 按铺设时间序生成了 $t \ge 1$ 个半层 $B_1, \dots, B_t$，层高 $h(B_1) \ge \dots \ge h(B_t)$，且最终总高 $H > h_0 + h_1$ 由半层 $B_s$ 达到。因为每轮必选较低基线，另一半的终态高度不低于 $H - h(B_s)$，故 $y_L^{\mathrm{end}} + y_R^{\mathrm{end}} \ge 2H - h(B_s)$。
-
-对任意整数 $W$（无论奇偶），若 $B_{k+1}$ 首件（宽 $\le W_h$）放不进 $B_k$，则整数宽度必满足 $u(B_k) + w(B_{k+1}^{(1)}) \ge W_h + 1 > W/2$，且 $B_k$ 中所有矩形高度均 $\ge h(B_{k+1})$，因此 $\mathrm{Area}(B_k) + \mathrm{Area}(B_{k+1}) > \frac{W}{2} h(B_{k+1})$。对首层 $S_0$，由于 $B_1^{(1)}$ 放不进 $S_0$，有 $u(S_0) \ge W - W_h + 1 > x_R$，必有矩形侵入右半区并决定 $h_r \ge h(B_1) \ge h(B_s)$；侵入件及其左侧前缀总宽 $> W/2$ 且高度均 $\ge h_r$，同时 $S_0$ 全长加 $B_1^{(1)}$ 宽严格大于 $W$，给出两条下界：
-\[
-\mathrm{Area}(S_0) > \frac{W}{2} h_r, \qquad
-\mathrm{Area}(S_0) + w(B_1^{(1)}) h(B_1) > \frac{W}{2} h_r + \frac{W}{2} h(B_1).
-\]
-将 $S_0$ 的两条不等式与 $k=1,\dots,t-1$ 的半层配对不等式相加（每个层面积至多被计入两次）后同除以 2，再叠加宽件面积 $\mathrm{Area}_{\mathrm{wide}} > \frac{W}{2} h_0$，并代入 $\sum_{k=1}^t h(B_k) = y_L^{\mathrm{end}} + y_R^{\mathrm{end}} - 2h_0 - h_1 - h_r$，得
-\[
-\mathrm{Area}_{\mathrm{total}} > \frac{W}{2} h_0 + \frac{W}{2} h_r + \frac{W}{4}\big(y_L^{\mathrm{end}} + y_R^{\mathrm{end}} - 2h_0 - h_1 - h_r\big)
-= \frac{W}{4}\big(y_L^{\mathrm{end}} + y_R^{\mathrm{end}} + h_r - h_1\big).
-\]
-因 $y_L^{\mathrm{end}} + y_R^{\mathrm{end}} \ge 2H - h(B_s)$ 且 $h_r \ge h(B_s)$，$h_r$ 完全吸收 $-h(B_s)$，化简即得
-\[
-H < 2\cdot\frac{\mathrm{Area}_{\mathrm{total}}}{W} + \frac{1}{2} h_1 \le 2\,\mathrm{LB}(I) + \frac{1}{2} h_{\max} \le 2.5\,\mathrm{OPT}(I).\qedhere
-\]
-\end{proof}
-
-\begin{table}[htbp]
-\centering
-\caption{六个主对比算法的数据结构、复杂度与理论近似界总览（$S$ 为天际线活跃段数）}
-\label{tab:algo_overview}
-\footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.5cm}ll>{\raggedright\arraybackslash}p{3.8cm}@{}}
-\toprule
-\rowcolor{gray!12}\tabhead{算法标识} & \tabhead{核心机制与数据结构} & \tabhead{时间复杂度} & \tabhead{空间} & \tabhead{可证明近似界} \\
-\midrule
-\code{nfdh}       & 高度降序，单层 Next-Fit & $O(N\log N)$ & $O(N)$ & $\le 2\,\mathrm{OPT} + h_{\max} \le 3\,\mathrm{OPT}$ \\
-\code{ffdh}       & 高度降序 + 迭代最大值线段树 & $O(N\log N)$ & $O(N)$ & $\le 1.7\,\mathrm{OPT} + h_{\max}$ \\
-\code{bfdh}       & 高度降序 + \code{multiset} 平衡树 & $O(N\log N)$ & $O(N)$ & $\le 1.7\,\mathrm{OPT} + h_{\max}$ \\
-\code{sleator}    & 宽件底叠 + 左右半宽交替铺层 & $O(N\log N)$ & $O(N)$ & $\le 2\,\mathrm{OPT} + 0.5h_{\max} \le 2.5\,\mathrm{OPT}$ \\
-\code{skyline\_bl}& 高度降序 + 静态天际线左端扫描 & $O(N\cdot S) \le O(N^2)$ & $O(N)$ & 启发式（无紧常数界） \\
-\code{cas}（本文）& 贴高墙谷底天际线（堆+双链+DSU/线段树）+ 双包络整数证书 & $O(N\log N)$ & $O(N)$ & $\le \min(2\,\mathrm{OPT}{+}0.5h_{\max},$ $1.7\,\mathrm{OPT}{+}h_{\max}) \le 2.5\,\mathrm{OPT}$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{本文提出算法：认证自适应天际线（CAS）}
-
-观察棚架类与静态天际线的两类结构短板：棚架算法在每层封顶后放弃了较矮矩形上方的全部垂直余量；静态 \code{Skyline-BL} 固定按高度降序枚举，当较宽矩形跟在较窄矩形之后落位时容易跨过邻墙形成「悬挑封死」，而且每件线性扫天际线会随段数 $S$ 退化为二次时间。
-
-借鉴 Burke 等人\cite{burke2004} 的最低谷底动态选件思想与 Imahori--Yagiura\cite{imahori2010} 的对数级维护框架，本文设计了严格 $O(N \log N)$、具备双理论近似界证书的\textbf{认证自适应天际线算法（CAS）}。其核心由三项协同机制组成：
-
-\subsubsection{机制一：数组双向链表天际线、贴高墙对齐与势能上界}
-
-我们将上轮廓表示为若干连续水平段，用单个结构体 \code{SkyNode\{x, len, y, prev, next, alive\}} 打包坐标、邻接下标与懒删除标记，并配合手写 1-indexed 二叉最小堆 \code{ValleyMinHeap} 每次弹出最低（平局最左）存活谷底 $u = [x, x+g)$。任何分裂、放置或合并绝不原地修改旧结点字段，而是将旧结点 \code{alive} 置 \code{false} 并追加新结点，随后执行等高邻段合并 \code{coalesce}，始终维持\textbf{任意两相邻存活段高度严格不等}的不变式。
-
-当选中一件宽度 $w_i < g$ 的矩形放入谷底 $u$ 时，若简单左对齐，剩余窄缝可能被夹在高墙旁边；一旦后续无件可放，该窄缝将被迫抬升到高墙高度造成大面积浪费。CAS 改用\textbf{贴高墙对齐（Wall-Flush）}（图~\ref{fig:cas_mech}(a)）：比较左右邻墙高度 $y_L, y_R$（条带左右边界视为 $+\infty$），仅当 $y_R > y_L$ 时靠右放置，把剩余窄缝始终留给较矮邻墙一侧。若窄谷 $g$ 确实放不下任何剩余矩形，则将其抬升至 $\min(y_L, y_R)$ 并与较矮邻墙合并。
-
-\begin{lemma}[谷底抬升次数与总复杂度上界]
-在维持等高邻段合并不变式的前提下，整个谷底优先过程最多执行 $N$ 次谷底抬升，分配结点数不超过 $6N$，主循环总迭代次数不超过 $2N$。
-\end{lemma}
-
-\begin{proof}
-设存活天际线段数为势能函数 $S$，初始 $S = 1$。每次放置一件矩形至多将原谷底一分为二，使 $S$ 至多增加 1（恰好填满或触发等高合并时增量 $\le 0$），$N$ 次放置共带来至多 $+N$ 的正增量。每次谷底抬升将 $u$ 提至 $\min(y_L, y_R)$，因不变式保证两侧邻墙均严格高于 $u$，抬升后至少与一侧邻墙等高合并，使 $S$ 至少减少 1。由于 $S$ 始终 $\ge 1$，抬升总次数不会超过 $N$。每次放置或抬升均只做 $O(1)$ 次链改与至多 2 次入堆，配合 $O(\log N)$ 的选件与堆操作，总时间严格为 $O(N \log N)$。
-\end{proof}
-
-\subsubsection{机制二：互补双选件引擎（\texorpdfstring{\code{VF-Wide}}{VF-Wide} 与 \texorpdfstring{\code{VF-Tall}}{VF-Tall}）}
-
-将全部 $N$ 个矩形按 $(w\uparrow, h\uparrow, \mathrm{id}\uparrow)$ 预排序后，对任意当前谷宽 $g$，所有可行候选恰构成连续前缀 $[0, r]$（由单次 \code{upper\_bound} 在 $O(\log N)$ 内定位）。在此前缀上，单一选件规则存在天然盲区：宽扁或宽高负相关分布下需优先压平水平碎片；窄高或极端高度方差分布下则需优先并排消化高柱以防形成深烟囱（第 4.2 节消融数据证实两者在不同分布上差距最高超过 14 个百分点）。因此 CAS 第一阶段以 $O(N \log N)$ 运行两套互补选件引擎并取较低高度 $H_{\mathrm{sky}} = \min(H_{\mathrm{W}}, H_{\mathrm{H}})$（图~\ref{fig:cas_mech}(b)）：
-\begin{itemize}[leftmargin=1.6em,itemsep=0.14em,topsep=0.12em]
-  \item \textbf{\code{VF-Wide}（最宽适配，平局最高）}：前缀 $[0, r]$ 中最宽的未放矩形即下标最大的未放位置。用迭代路径压缩并查集 \code{PrevAvailDSU} 维护向左最近未放槽位，单次查询与删除均摊 $O(\alpha(N))$；
-  \item \textbf{\code{VF-Tall}（最高适配，平局最宽）}：用 $O(N)$ 自底向上构建的迭代最大值线段树 \code{TallSegTree} 维护每个槽位的 $(h_i, i)$，每次在 $[0, r]$ 上做闭区间前缀最大值查询与单点置空，严格 $O(\log N)$。
+把全部矩形拷贝后按 $(w\uparrow, h\uparrow, \mathrm{id}\uparrow)$ 排序，则宽 $\le g$ 的候选恰构成连续前缀 $[0, r]$（\code{upper\_bound} $O(\log N)$ 定位）。\code{CAS} 分别跑两套互补选件引擎并取较矮高度 $H_{\mathrm{sky}}$：
+\begin{itemize}[leftmargin=1.6em,itemsep=0.12em,topsep=0.1em]
+  \item \textbf{\code{VF-Wide}（最宽适配，平局最高）}：即前缀 $[0, r]$ 中下标最大的未放槽位，用迭代路径压缩并查集 \code{PrevAvailDSU} 在均摊 $O(\alpha(N))$ 内定位并删除；
+  \item \textbf{\code{VF-Tall}（最高适配，平局最宽）}：用自底向上 $O(N)$ 建树的迭代最大值线段树 \code{TallSegTree} 在 $O(\log N)$ 内做前缀最大高度查询与单点置空。
 \end{itemize}
+放入宽 $w_i < g$ 的矩形时采用\textbf{贴高墙对齐}：若右邻墙高于左邻墙（条带边界视作 $+\infty$）则靠右放，把剩余窄缝留给较矮邻墙侧；若窄谷放不下任何剩余矩形，将其抬升至 $\min(y_L, y_R)$ 并与较矮邻墙合并。设存活段数为 $S$（初始为 1），$N$ 次放置至多让 $S$ 增加 $N$，每次抬升至少触发一次合并使 $S$ 减 1，故抬升次数不超过 $N$，阶段 1 总时间严格 $O(N\log N)$。
 
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[scale=0.78, >=Stealth, font=\small]
-%---- (a) 贴高墙对齐与较矮墙抬升 ----
-\begin{scope}[shift={(0,0)}]
-  \node[font=\bfseries\small] at (2.8, 4.75) {(a) 贴高墙对齐与窄谷抬升};
-  % 左侧高墙与右侧矮墙
-  \fill[gray!30] (0,0) rectangle (1.1,3.6);
-  \fill[gray!22] (4.2,0) rectangle (5.6,1.6);
-  \fill[gray!12] (1.1,0) rectangle (4.2,0.7);
-  \draw[thick] (0,3.6) -- (1.1,3.6) -- (1.1,0.7) -- (4.2,0.7) -- (4.2,1.6) -- (5.6,1.6);
-  \draw[gray!60] (0,0) rectangle (5.6,4.2);
-  % 新放矩形贴左高墙
-  \fill[blue!26] (1.1,0.7) rectangle (3.3,2.5);
-  \draw[thick, blue!75!black] (1.1,0.7) rectangle (3.3,2.5);
-  \node[font=\footnotesize, blue!60!black] at (2.2,1.6) {新件 $R_k$};
-  % 剩余窄缝靠近右侧矮墙，虚线表示只需抬到 yR
-  \fill[orange!22] (3.3,0.7) rectangle (4.2,1.6);
-  \draw[dashed, thick, orange!85!black] (3.3,1.6) -- (4.2,1.6);
-  \draw[->, thick, orange!85!black] (3.75,0.82) -- (3.75,1.52);
-  \node[font=\scriptsize, left] at (0,3.6) {$y_L$};
-  \node[font=\scriptsize, right] at (5.6,1.6) {$y_R$};
-  \node[font=\scriptsize, align=center] at (2.8,-0.55) {余缝紧靠矮墙 $y_R$，被迫抬升时损失小且立刻并平};
-\end{scope}
-
-%---- (b) 预排序前缀上的双引擎选件 ----
-\begin{scope}[shift={(7.1,0)}]
-  \node[font=\bfseries\small] at (3.65, 4.75) {(b) 预排序前缀 $[0,r]$ 双引擎选件};
-  % 画排序数组槽位（槽宽 0.96、步距 1.04，确保文字与边框留白充足）
-  \foreach \i/\w/\h/\used in {0/12/45/0, 1/18/85/0, 2/25/30/1, 3/32/60/0, 4/38/50/1, 5/42/40/0, 6/58/70/0} {
-    \pgfmathsetmacro{\x}{\i*1.04}
-    \ifnum\used=1
-      \fill[gray!18] (\x, 2.25) rectangle (\x+0.96, 3.25);
-      \draw[gray!60, dashed] (\x, 2.25) rectangle (\x+0.96, 3.25);
-      \node[font=\tiny, gray] at (\x+0.48, 2.75) {已放};
-    \else
-      \fill[teal!14] (\x, 2.25) rectangle (\x+0.96, 3.25);
-      \draw[teal!70!black] (\x, 2.25) rectangle (\x+0.96, 3.25);
-      \node[font=\tiny] at (\x+0.48, 2.94) {$w{=}\w$};
-      \node[font=\tiny, blue!70!black] at (\x+0.48, 2.54) {$h{=}\h$};
-    \fi
-  }
-  % 前缀括号 [0, r] (w <= g = 45)，覆盖 0..5 共 6 槽
-  \draw[thick, red!75!black] (0, 3.45) -- (0, 3.65) -- (6.16, 3.65) -- (6.16, 3.45);
-  \node[font=\scriptsize, red!75!black] at (3.08, 3.94) {\code{upper\_bound} 定位可行前缀 $[0, r]$（$w \le g$）};
-  % DSU 箭头指向最右未放 (index 5)
-  \draw[->, very thick, blue!75!black] (5.68, 1.45) -- (5.68, 2.20);
-  \node[font=\scriptsize, blue!75!black, align=center] at (5.68, 0.92) {\code{VF-Wide} (DSU)\\最右未放 $w{=}42$};
-  % SegTree 箭头指向最高未放 (index 1)
-  \draw[->, very thick, orange!85!black] (1.52, 1.45) -- (1.52, 2.20);
-  \node[font=\scriptsize, orange!80!black, align=center] at (1.52, 0.92) {\code{VF-Tall} (SegTree)\\前缀最高 $h{=}85$};
-  \node[font=\scriptsize, align=center] at (3.65,-0.55) {两引擎共享排序序，各在 $O(N\log N)$ 内完成};
-\end{scope}
-\end{tikzpicture}
-\caption{本文 CAS 算法的两项核心几何与数据结构机制}
-\label{fig:cas_mech}
-\end{figure}
-
-\subsubsection{机制三：双包络精确整数证书与理论保障}
-
-纯贪心天际线无法独立排除极端对抗序列的退化。CAS 第二阶段用 \code{\_\_int128} 精确整数算术核验快速证书：
+\textbf{阶段 2：双包络精确整数证书。}用 \code{\_\_int128} 检验 $2 H_{\mathrm{sky}} \le 4\,\mathrm{LB} + h_{\max}$ 与 $10 H_{\mathrm{sky}} \le 17\,\mathrm{LB} + 10 h_{\max}$。两式同时满足时，由 $\mathrm{LB} \le \mathrm{OPT}$ 立即认证 $H_{\mathrm{sky}}$ 兼具绝对 2.5-近似界与渐近 1.7-近似界，零开销直接返回；仅当任一式不满足时调用同为 $O(N\log N)$ 的 \code{ffdh} 与 \code{sleator} 兜底并取最小高度（伪代码见算法~1）。从而在全场景保持严格 $O(N\log N)$ 时间、$O(N)$ 空间与
 \[
-2 H_{\mathrm{sky}} \le 4\,\mathrm{LB} + h_{\max}
-\qquad \text{且} \qquad
-10 H_{\mathrm{sky}} \le 17\,\mathrm{LB} + 10 h_{\max}.
+H_{\mathrm{CAS}} \le \min\!\Big(2\,\mathrm{OPT} + \frac{1}{2} h_{\max},\ 1.7\,\mathrm{OPT} + h_{\max}\Big) \le 2.5\,\mathrm{OPT}.
 \]
-若两条不等式同时成立，则由 $\mathrm{LB} \le \mathrm{OPT}$ 立即认证 $H_{\mathrm{sky}}$ 已同时满足绝对界与渐近界，零回退开销直接返回；仅当任一不等式失效时触发兜底，运行同为 $O(N \log N)$ 的 \code{ffdh} 与 \code{sleator} 并取四方案最小高度（伪代码见算法~1）。
 
-\begin{theorem}[CAS 的双近似比界与多项式复杂度]
-对任意合法实例 $I$，\code{CAS} 在严格 $O(N \log N)$ 时间与 $O(N)$ 空间内终止，且输出高度恒满足
-\[
-H_{\mathrm{CAS}}(I) \le \min\!\Big(2\,\mathrm{OPT}(I) + \frac{1}{2} h_{\max},\ 1.7\,\mathrm{OPT}(I) + h_{\max}\Big) \le 2.5\,\mathrm{OPT}(I).
-\]
-\end{theorem}
-
-\begin{proof}
-快速证书同时检验 $2 H_{\mathrm{sky}} \le 4\,\mathrm{LB} + h_{\max}$ 与 $10 H_{\mathrm{sky}} \le 17\,\mathrm{LB} + 10 h_{\max}$ 两式；仅当两式同时满足时才走快速路径直接返回，此时代入 $\mathrm{LB}(I) \le \mathrm{OPT}(I)$ 立即同时得到 $H_{\mathrm{sky}} \le 2\,\mathrm{OPT} + \tfrac{1}{2} h_{\max}$ 与 $H_{\mathrm{sky}} \le 1.7\,\mathrm{OPT} + h_{\max}$。若任一不等式未通过，回退阶段把 \code{ffdh} 与 \code{sleator} 纳入候选集合取最小高度，由 Coffman 等人\cite{cgjt1980} 定理与定理~\ref{thm:sleator} 同样保证两项上界同时成立。四个子过程的时间复杂度均为 $O(N \log N)$、空间复杂度均为 $O(N)$，故总复杂度保持严格 $O(N \log N)$ 时间与 $O(N)$ 空间。
-\end{proof}
-
-\begin{lstlisting}[float=htbp, title={算法 1：认证自适应天际线装箱算法（\code{CAS}）}]
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}[title={算法 1：认证自适应天际线装箱（\code{CAS}）}]
 function runValleyFirst(W, rects, policy):
     sort copy of rects by (w asc, h asc, id asc)
-    build index: PrevAvailDSU (if Wide) or TallSegTree (if Tall)
-    nodes <- { SkyNode(x=0, len=W, y=0, prev=-1, next=-1, alive=true) }
-    heap.push((y=0, x=0, id=0));  placed <- 0
+    build PrevAvailDSU (if Wide) or TallSegTree (if Tall)
+    init SkyNode(0, W, y=0), push to ValleyMinHeap;  placed <- 0
     while placed < N:
-        pop lowest alive valley u = [x, x + g) at height y from heap
+        pop lowest alive valley u = [x, x + g) at y
         r <- upper_bound(widths, g) - 1
-        pick <- queryDSU(r) if Wide else queryTallSegTree(0, r)
+        pick <- queryDSU(r) if Wide else querySegTree(0, r)
         if pick != -1:
             mark pick used;  (w, h) <- rects[pick]
-            alignRight <- (w < g and wallHeight(u.next) > wallHeight(u.prev))
-            px <- (x + g - w) if alignRight else x
+            px <- (x + g - w) if (w < g and yRight > yLeft) else x
             place(pick, px, y);  placed <- placed + 1
-            replace u with roof [px, px+w)@(y+h) and optional gap@(y)
-            coalesce equal-height neighbors and push new nodes to heap
+            split u into roof@(y+h) and optional gap@(y), coalesce & push
         else:
-            newY <- min(wallHeight(u.prev), wallHeight(u.next))
-            replace u with raised [x, x+g)@newY;  coalesce and push to heap
+            raise u to min(yLeft, yRight), coalesce & push
     return packing
 
 function packCAS(W, rects):
-    rW <- runValleyFirst(W, rects, Wide)
-    rH <- runValleyFirst(W, rects, Tall)
-    best <- shorter of (rW, rH);  LB <- computeLowerBound(W, rects)
-    if 2 * best.H <= 4 * LB.lb + LB.hmax and 10 * best.H <= 17 * LB.lb + 10 * LB.hmax:
-        return best                                    // 快速证书通过，零回退返回
-    rF <- packFFDH(W, rects);  rS <- packSleator(W, rects)
-    return minHeight(best, rF, rS)                     // 对抗兜底，严格 O(N log N)
+    best <- shorter of runValleyFirst(Wide) and runValleyFirst(Tall)
+    LB <- computeLowerBound(W, rects)
+    if 2*best.H <= 4*LB.lb + LB.hmax and
+       10*best.H <= 17*LB.lb + 10*LB.hmax:
+        return best                                // 证书通过，直接返回
+    return minHeight(best, packFFDH(W, rects), packSleator(W, rects))
 \end{lstlisting}
+\end{minipage}
 
-\subsection{公平对比与独立几何校验}
+\subsection{对照组：四种已知条带算法与独立校验}
 
-多算法对比的公正性依赖两项工程约定：第一，全部算法共享只读 \code{const vector<Rect>\&} 原始数组，各自拷贝后再排序，避免后运行的算法因复用已排序内存而占到预处理便宜；第二，每次求解均产出全部 $N$ 个矩形的完整坐标，并立即喂入独立实现的 $O(N \log N)$ 扫描线校验器 \code{verifyPacking}（沿 $x$ 轴排序进入/离开事件，同一 $x$ 处离开优先以允许边相切，用 \code{std::set} 维护两两不相交的活跃纵向区间，核验前驱与后继无交、尺寸未改、不越界、回报高度等于最高顶边）。相比 $O(N^2)$ 两两枚举，扫描线在 $N = 10\,000$ 上仅需数毫秒，使得每次基准跑测都能强制过检而不拖慢实验。
+为完成 Bonus 比较，同一工程实现了四种经典条带算法（表~\ref{tab:algos}）：\code{nfdh}、\code{ffdh}、\code{bfdh} 均按高度降序排布\cite{cgjt1980}，其中 \code{ffdh} 用迭代最大值线段树查最左可行层、\code{bfdh} 用 \code{std::multiset} 查最紧层，将棚架查询从 $O(N^2)$ 统一降至 $O(N\log N)$；\code{sleator} 先把宽 $> \lfloor W/2\rfloor$ 的矩形竖叠到底部，铺完首层后再分左右两个半宽子条带向较低基线交替铺层\cite{sleator1980}，具备绝对 $2.5$-近似界。
 
+五个算法均在拷贝数组上独立排序，且每次求解后强制经过独立 $O(N\log N)$ 扫描线校验器 \code{verifyPacking}（沿 $x$ 轴排序进入/离开事件，\code{std::set} 核查活跃纵向区间无重叠、不越界、未改尺寸）。
+
+\begin{table}[htbp]
+\centering
+\caption{五个实现的复杂度与理论近似界总览}
+\label{tab:algos}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.2cm}ll>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\rowcolor{gray!12}\tabhead{算法} & \tabhead{核心机制与数据结构} & \tabhead{时间} & \tabhead{空间} & \tabhead{理论近似界} \\
+\midrule
+\code{nfdh}    & 高度降序，单层 Next-Fit & $O(N\log N)$ & $O(N)$ & $\le 2\,\mathrm{OPT} + h_{\max}$ \\
+\code{ffdh}    & 高度降序 + 迭代最大值线段树 & $O(N\log N)$ & $O(N)$ & $\le 1.7\,\mathrm{OPT} + h_{\max}$ \\
+\code{bfdh}    & 高度降序 + \code{multiset} 平衡树 & $O(N\log N)$ & $O(N)$ & $\le 1.7\,\mathrm{OPT} + h_{\max}$ \\
+\code{sleator} & 宽件底叠 + 左右半宽交替铺层 & $O(N\log N)$ & $O(N)$ & $\le 2\,\mathrm{OPT} + 0.5h_{\max} \le 2.5\,\mathrm{OPT}$ \\
+\code{cas}（本文） & 贴高墙谷底双引擎（堆+双链+DSU/线段树）+ 整数证书 & $O(N\log N)$ & $O(N)$ & $\le \min(2\,\mathrm{OPT}{+}0.5h_{\max},$ $1.7\,\mathrm{OPT}{+}h_{\max}) \le 2.5\,\mathrm{OPT}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
 %=====================================================================
 \section{Testing Results}
 
-\subsection{实验环境、测试集设计与计时口径}
+\subsection{实验环境与正确性自检}
 
-全部编译、自检与测速在同一台 64 位 Windows 主机上完成，编译器为 GCC 16.2（C++17），固定使用 \code{-O2 -std=c++17 -Wall -Wextra} 零警告通过。计时采用标准库 \code{clock()}（本机 \code{CLOCKS\_PER\_SEC = 1000}，滴答粒度 1~ms）。为把小规模单次耗时的 1~ms 截断误差压至微秒量级，\code{runTimed} 用外层 \code{clock()} 包裹 \code{repeat} 次完整求解（每次重新拷贝并排序原始数组）再取均值；实验族 A 对五个 $O(N \log N)$ 算法按 $N = 10$ 至 $10\,000$ 依次设置 \code{repeat} 为 8000、5000、2500、1200、600、200、80、40、15、10 次，对 \code{skyline\_bl} 设为 5000、3000、1200、500、200、60、25、12、5、3 次。
+全部测试在同一台 64 位 Windows 主机上使用 GCC 16.2 以 \code{-O2 -std=c++17 -Wall -Wextra} 零警告编译完成。计时使用标准库 \code{clock()}（1~ms 粒度），通过外层重复 \code{repeat} 次取均值平滑误差（$N=10$ 重复 8000 次，$N=10\,000$ 重复 10 次）。所有随机测试集由 \code{code/tools/gen\_cases.py} 以固定种子 \code{20261130} 生成。
 
-测试输入全部由 \code{code/tools/gen\_cases.py} 以固定种子 \code{20261130} 生成，覆盖五大实验族：
-\begin{itemize}[leftmargin=1.6em,itemsep=0.1em,topsep=0.14em]
-  \item \textbf{实验族 A（规模扩展）}：$N \in \{10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000\}$，每档 5 组独立种子取均值（共 50 例），$W=1000$，$w,h \sim U[10, 350]$；
-  \item \textbf{实验族 B（七种分布与宽度对齐）}：固定 $N=2000$，7 类分布 $\times$ 5 种子（均匀中小、均匀全幅、幂律游戏纹理图集、2 的幂次贴图配 $W=1024$ 对齐与 $W=1000$ 失配、双峰、零浪费精确 $\mathrm{OPT}=6000$）；
-  \item \textbf{实验族 C（相对宽度扫描）}：固定 $N=1000, W=1000, h \sim U[40,200]$，将 $w/W$ 沿 7 档区间从 $[0.02, 0.12]$ 扫至 $[0.70, 0.95]$（每档 5 种子），重点覆盖 $1/3$ 与 $1/2$ 临界区；
-  \item \textbf{实验族 D（形状、相关性与高度方差）}：固定 $N=1000, W=1000$，控制单一变量测试 3 档长宽比、3 档宽高相关性（正/独立/负）与 3 档高度方差（等高/中方差/极端高塔），每档 5 种子；
-  \item \textbf{实验族 E（跨规模零浪费精确 OPT、对抗陷阱与高分辨率宽条带）}：含 $N = 10$ 至 $10\,000$ 零浪费实例（每档 3 种子）、四类构造对抗陷阱（\code{ADV1}--\code{ADV4}）及 $W=50\,000$ 高分辨率扩展测试（$N = 500$ 至 $10\,000$），另附 \code{ablation} 消融族与 $N=48$ 可视化案例。
-\end{itemize}
+主程序 \code{packer test} 内置 233 组自动校验全部通过：包括 3 组故意破损布局反向验证扫描线校验器本身（重叠、越界、重号 3/3 拦截）、10 组手工边界用例（空集、单件、$W=1$、满宽、奇宽中线、全宽件、零浪费拼合等）、200 组随机多分布全算法对拍（$N\in[1,120]$，奇偶 $W$ 交替）以及 20 组中大规模压力测试（$N=500\text{--}4500$），逐例核验几何无重叠与理论近似界。图~\ref{fig:visual} 给出 $N=48, W=100$ 零浪费实例（精确 $\mathrm{OPT}=120$）在四种算法下的真实二维排布：\code{nfdh}（217）与 \code{ffdh}（215）在底层单件高条旁留下大片层顶空白，\code{sleator}（178）受中线隔断浪费左半，\code{cas}（129，$1.075\times\mathrm{OPT}$）直接填满谷底空隙。
 
-口径限制提前交代两处：一是毫秒绝对值仅在本机、本批次、固定 \code{-O2} 下横向可比，跨机器比较应以与硬件无关的操作计数 \code{ops} 为主；二是除零浪费基准与 \code{ADV1}/\code{ADV2} 已知精确 $\mathrm{OPT}$ 外，其余分布汇报的 $H/\mathrm{LB}$ 是真实近似比 $H/\mathrm{OPT}$ 的保守上界。
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{results/figures/fig3_visual.png}
+\caption{同一零浪费实例（$N=48, W=100, \mathrm{OPT}=120$）下四种算法的实际二维排布（同色为同一矩形）}
+\label{fig:visual}
+\end{figure}
 
-\subsection{四层正确性自检与真实排查记录}
+\subsection{运行时间表与规模曲线（\texorpdfstring{$N=10$ 至 $10\,000$}{N=10 to 10000}）}
 
-主程序 \code{packer test} 内置 235 组全自动校验并 100\% 通过：第 0 层向扫描线校验器喂入 3 组故意损坏布局（内部重叠、超宽越界、编号重复），3/3 准确拦截，排除校验器形同虚设的可能；第 1 层运行 12 组手工边界与对抗用例（表~\ref{tab:fixed_cases}），全部 9 个实现均过几何校验与理论界核验；第 2 层以固定种子运行 200 组随机小中规模（$N \in [1, 120]$，奇偶 $W$ 交替、六分布轮换）全算法对拍，200/200 通过；第 3 层运行 20 组中大规模（$N = 500$ 至 $4500$，偶宽 1024 与素数宽 997 交替）压力对拍，20/20 通过。
+固定 $W=1000$、均匀分布 $w,h\sim U[10,350]$，在 $N=10$ 至 $10\,000$ 十个规模档位（每档 5 组独立种子均值）上测得的运行时间与近似比见表~\ref{tab:runtime} 与图~\ref{fig:scale}。五个算法均呈清晰的 $O(N\log N)$ 趋势，满规模 $N=10\,000$ 下 \code{nfdh}/\code{sleator} 约 1.58~ms，\code{ffdh}/\code{bfdh} 为 2.50--3.12~ms，\code{cas} 为 10.36~ms 并取得最低的 $H/\mathrm{LB} = \mathbf{1.0023}$；在零浪费精确 $\mathrm{OPT}$ 跨规模测试中，\code{cas} 同样从 $N=50$ 的 1.1383 单调收敛至 $N=10\,000$ 的 \textbf{1.0126}。
 
 \begin{table}[htbp]
 \centering
-\caption{12 组手工边界与对抗用例汇总（全部 9 个实现逐项通过扫描线校验与理论界核验）}
-\label{tab:fixed_cases}
+\caption{规模 $N=10$ 至 $10\,000$ 的单次平均运行时间与近似比上界（$W=1000$，5 种子均值；格式「耗时 ms / $H/\mathrm{LB}$」）}
+\label{tab:runtime}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.5cm}cccl@{}}
-\toprule
-\rowcolor{gray!12}\tabhead{用例} & \tabhead{测试目的与特征（$N, W$）} & \tabhead{LB / OPT} & \tabhead{CAS 高度} & \tabhead{NFDH 高度} & \tabhead{状态} \\
-\midrule
-\code{T01\_empty}      & 退化空集（$0, 100$），防除零与空堆 & 0 / 0 & 0 & 0 & 通过 \\
-\code{T02\_single}     & 单矩形精确最优（$1, 100$） & 53 / 53 & 53 & 53 & 通过 \\
-\code{T03\_unit\_W}    & $W=1$ 退化竖排，测 Sleator $W_h=0$（$4, 1$） & 17 / 17 & 17 & 17 & 通过 \\
-\code{T04\_full\_width}& 全部满宽 $w_i=W$（$3, 50$） & 45 / 45 & 45 & 45 & 通过 \\
-\code{T05\_exact\_row} & 单行严丝合缝（$3, 100$） & 10 / 10 & 10 & 10 & 通过 \\
-\code{T06\_odd\_W}     & 奇数宽 $W=99$ 测中线无重叠（$6, 99$） & 35 / --- & 47 & 55 & 通过 \\
-\code{T07\_wide\_cliff}& 全部 $w_i=51>W/2$ 测宽件下界（$5, 100$） & 50 / 50 & 50 & 50 & 通过 \\
-\code{T08\_exact\_2x2} & $2\times 2$ 零浪费精确拼接（$4, 10$） & 10 / 10 & 10 & 10 & 通过 \\
-\code{T09\_triplet\_34}& $34+33+33$ 经典 $1/3$ 拼配陷阱（$6, 100$） & 100 / 100 & 100 & 150 & 通过 \\
-\code{T10\_large\_hmax}& 单件巨高 $h=100$ 测 $+h_{\max}$ 膨胀（$6, 100$） & 100 / --- & 100 & 120 & 通过 \\
-\code{T11\_anti\_corr} & 宽扁与窄高反相关混排（$7, 100$） & 80 / --- & 89 & 95 & 通过 \\
-\code{T12\_pow2\_exact}& 2 的幂次贴图精确拼合（$7, 64$） & 48 / 48 & 48 & 48 & 通过 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-开发与实验期间记录到两处真实排查。第一处是手造样本出错：初版编写样例文件 \code{sample2\_\allowbreak zero\_\allowbreak waste.in} 时意在构造 $100 \times 80$ 的零浪费切分，却误多写入两块面积为 800 的矩形；首次运行 \code{packer solve} 立即回报 \code{LB=88} 与注释预期 80 冲突，核查总面积确认为 8800 后重拆右下角 $40\times 30$ 为两块 $20\times 30$ 修正，复测全部算法下界回归 80 且 \code{CAS} 与 \code{Skyline-BL} 均直接命中 80。第二处是小规模滴答截断：初版实验族 A 在 $N=10$ 处采用 \code{repeat=400}，导致 \code{ffdh} 与 \code{sleator} 耗时被 1~ms 滴答截断为 \code{0.000 ms}；将 $N \le 100$ 的 \code{repeat} 拉高至 1200--8000 次重测后，全尺度 10 档耗时全部呈平滑单调曲线，无一处触底归零。
-
-\subsection{运行时间表与规模扩展曲线（\texorpdfstring{$N = 10$ 至 $10\,000$}{N = 10 to 10000}）}
-
-实验族 A（$W=1000$，每档 5 种子均值）的完整运行时间与近似比汇总见表~\ref{tab:runtime_scale}，高分辨率宽条带（$W=50\,000$）对照见表~\ref{tab:highres}，对应双曲线见图~\ref{fig:runtime_scale}。在常规条带 $W=1000$ 上，六个算法在满规模 $N=10\,000$ 下均在 5~ms 以内完成：\code{sleator} 与 \code{nfdh} 最快（0.62~ms、0.66~ms），\code{ffdh} 与 \code{bfdh} 居中（1.02~ms、1.28~ms），\code{cas} 耗时 4.38~ms 并把近似比压至全场最低的 \textbf{1.0023}。
-
-\begin{table}[htbp]
-\centering
-\caption{实验族 A：规模 $N=10$ 至 $10\,000$ 的单次平均总耗时与近似比上界（$W=1000$，5 种子均值，格式「耗时 ms / $H/\mathrm{LB}$」）}
-\label{tab:runtime_scale}
-\scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{@{}rcccccc@{}}
-\toprule
-\rowcolor{gray!12}\tabhead{$N$} & \tabhead{\code{nfdh}} & \tabhead{\code{ffdh}} & \tabhead{\code{bfdh}} & \tabhead{\code{sleator}} & \tabhead{\code{skyline\_bl}} & \tabhead{\code{cas}（本文）} \\
-\midrule
-10     & 0.0002 / 1.4070 & 0.0004 / 1.4070 & 0.0005 / 1.4070 & 0.0002 / 1.1924 & 0.0004 / 1.1477 & 0.0013 / 1.1592 \\
-20     & 0.0003 / 1.3067 & 0.0004 / 1.2586 & 0.0010 / 1.2586 & 0.0003 / 1.2908 & 0.0009 / 1.2345 & 0.0026 / 1.1626 \\
-50     & 0.0006 / 1.2166 & 0.0008 / 1.1371 & 0.0025 / 1.1347 & 0.0004 / 1.3427 & 0.0020 / 1.2210 & 0.0066 / 1.1064 \\
-100    & 0.0013 / 1.1645 & 0.0020 / 1.0727 & 0.0042 / 1.0712 & 0.0010 / 1.3472 & 0.0048 / 1.2328 & 0.0122 / 1.0762 \\
-200    & 0.0020 / 1.1617 & 0.0040 / 1.0417 & 0.0083 / 1.0394 & 0.0020 / 1.3255 & 0.0100 / 1.2239 & 0.0507 / 1.0532 \\
-500    & 0.0060 / 1.1444 & 0.0100 / 1.0224 & 0.0310 / 1.0214 & 0.0110 / 1.3071 & 0.0366 / 1.2138 & 0.1210 / 1.0205 \\
-1\,000 & 0.0150 / 1.1388 & 0.0475 / 1.0139 & 0.0625 / 1.0127 & 0.0275 / 1.3378 & 0.1280 / 1.2044 & 0.3900 / 1.0133 \\
-2\,000 & 0.0650 / 1.1304 & 0.1150 / 1.0104 & 0.1900 / 1.0094 & 0.0700 / 1.3364 & 0.3333 / 1.1906 & 0.8550 / 1.0056 \\
-5\,000 & 0.3200 / 1.1233 & 0.4800 / 1.0066 & 0.6000 / 1.0059 & 0.3200 / 1.3672 & 0.8000 / 1.2034 & 2.1600 / 1.0041 \\
-10\,000& 0.6600 / 1.1230 & 1.0200 / 1.0049 & 1.2800 / 1.0044 & 0.6200 / 1.3863 & 1.6000 / 1.2221 & 4.3800 / 1.0023 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[htbp]
-\centering
-\caption{高分辨率宽条带扩展对照（$W=50\,000,\ w,h \sim U[10,500]$；格式「耗时 ms / 核心步数 \code{ops}」）}
-\label{tab:highres}
-\scriptsize
-\setlength{\tabcolsep}{2.4pt}
 \begin{tabular}{@{}rccccc@{}}
 \toprule
-\rowcolor{gray!12}\tabhead{$N$} & \tabhead{\code{nfdh}} & \tabhead{\code{ffdh}} & \tabhead{\code{sleator}} & \tabhead{\code{skyline\_bl}} & \tabhead{\code{cas}（本文）} \\
+\rowcolor{gray!12}\tabhead{$N$} & \tabhead{\code{nfdh}} & \tabhead{\code{ffdh}} & \tabhead{\code{bfdh}} & \tabhead{\code{sleator}} & \tabhead{\code{cas}（本文）} \\
 \midrule
-500     & 0.00 / 500     & 0.03 / 9\,973   & 0.03 / 500     & 0.40 / 150\,495     & 0.15 / 39\,502 \\
-1\,000  & 0.00 / 1\,000  & 0.03 / 21\,950  & 0.03 / 1\,000  & 1.60 / 552\,640     & 0.57 / 88\,987 \\
-2\,000  & 0.07 / 2\,000  & 0.07 / 47\,879  & 0.07 / 2\,000  & 3.67 / 1\,443\,359  & 1.20 / 178\,470 \\
-5\,000  & 0.40 / 5\,000  & 0.40 / 139\,662 & 0.40 / 5\,000  & 10.00 / 4\,695\,823 & 3.00 / 455\,620 \\
-10\,000 & 0.80 / 10\,000 & 1.00 / 299\,272 & 0.60 / 10\,000 & 25.00 / 10\,991\,816& 6.60 / 901\,514 \\
+10     & 0.0005 / 1.4070 & 0.0007 / 1.4070 & 0.0011 / 1.4070 & 0.0005 / 1.1924 & 0.0033 / 1.1592 \\
+20     & 0.0007 / 1.3067 & 0.0012 / 1.2586 & 0.0023 / 1.2586 & 0.0007 / 1.2908 & 0.0063 / 1.1626 \\
+50     & 0.0018 / 1.2166 & 0.0026 / 1.1371 & 0.0065 / 1.1347 & 0.0012 / 1.3427 & 0.0173 / 1.1064 \\
+100    & 0.0025 / 1.1645 & 0.0050 / 1.0727 & 0.0123 / 1.0712 & 0.0023 / 1.3472 & 0.0313 / 1.0762 \\
+200    & 0.0060 / 1.1617 & 0.0110 / 1.0417 & 0.0233 / 1.0394 & 0.0053 / 1.3255 & 0.1037 / 1.0532 \\
+500    & 0.0140 / 1.1444 & 0.0300 / 1.0224 & 0.0770 / 1.0214 & 0.0300 / 1.3071 & 0.3100 / 1.0205 \\
+1\,000 & 0.0375 / 1.1388 & 0.1000 / 1.0139 & 0.1675 / 1.0127 & 0.0625 / 1.3378 & 0.8650 / 1.0133 \\
+2\,000 & 0.1600 / 1.1304 & 0.3250 / 1.0104 & 0.5100 / 1.0094 & 0.2150 / 1.3364 & 2.1150 / 1.0056 \\
+5\,000 & 0.7467 / 1.1233 & 1.2133 / 1.0066 & 1.5467 / 1.0059 & 0.8133 / 1.3672 & 5.4267 / 1.0041 \\
+10\,000& 1.5800 / 1.1230 & 2.5000 / 1.0049 & 3.1200 / 1.0044 & 1.5800 / 1.3863 & 10.3600 / 1.0023 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{results/figures/fig1_runtime_scale.png}
-\caption{运行时间随输入规模 $N$ 的变化：(a) 常规条带 $W=1000$ 双对数曲线；(b) 高分辨率宽条带 $W=50\,000$ 下 \code{Skyline-BL} 与 $O(N\log N)$ 算法的分化}
-\label{fig:runtime_scale}
+\includegraphics[width=0.98\textwidth]{results/figures/fig1_scale.png}
+\caption{规模 $N=10$ 至 $10\,000$ 下的 (a) 单次平均耗时与 (b) 近似比收敛趋势}
+\label{fig:scale}
 \end{figure}
 
-当条带宽度放宽至 $W=50\,000$ 时（表~\ref{tab:highres}、图~\ref{fig:runtime_scale}(b)），活跃天际线段数 $S$ 随 $N$ 同步膨胀：\code{skyline\_bl} 在 $N=10\,000$ 处核心步数从 29.6 万猛增 37 倍至 1099 万，耗时升至 25.00~ms（为 \code{cas} 6.60~ms 的 3.8 倍、\code{ffdh} 1.00~ms 的 25 倍），且近似比（1.0439）仍逊于 \code{cas}（1.0098）。图~\ref{fig:packing_visual} 直观呈现了同一零浪费实例（$N=48, W=100, \mathrm{OPT}=120$）在四种算法下的真实二维排布：\code{nfdh}（174）同时浪费棚架右端与层顶上方，\code{ffdh}（160）补上了水平缺口却仍浪费底层 $y=30\text{--}55$ 的大块层顶空间，\code{sleator}（164）受中线隔断出现半层空隙，\code{cas}（132）则通过谷底嵌合将高度压至 $1.100\times\mathrm{OPT}$。
+\subsection{不同宽高分布与因子实测}
+
+图~\ref{fig:factors} 汇总了三组控制变量实测（每档 5 种子均值）：(a) 相对宽度比 $w/W$ 从 $[0.02,0.12]$ 扫过 $1/3$ 与 $1/2$ 临界区（$N=1000$）；(b) 六种典型宽高分布（$N=2000$，含均匀中小/全幅、幂律重尾、2 的幂贴图配 $W=1024$ 与 $W=1000$、双峰）；(c) 长宽比、宽高相关性与高度方差三因子（$N=1000$）。全部实验组上 \code{cas} 的快速证书通过率均为 100\%（零回退），详细读数与机制拆解见第 4.2 节。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{results/figures/fig2_packing_visual.png}
-\caption{同一零浪费纹理实例（$N=48, W=100, \mathrm{OPT}=120$）下四种算法的真实二维装箱对比（同色代表同一编号矩形）}
-\label{fig:packing_visual}
-\end{figure}
-
-\subsection{多分布、多因子近似比实测与消融结果}
-
-表~\ref{tab:factors_summary} 汇总了实验族 B、C、D 与 E（零浪费跨规模及四类对抗陷阱）的核心近似比读数，完整趋势见图~\ref{fig:factors_ratio} 与图~\ref{fig:bonus_ablation}。所有实验族共计超过 180 组实例（含四类构造对抗陷阱）上，\code{cas} 的快速证书通过率均为 100\%（回退触发 0 次），实测最高 $H/\mathrm{LB}$ 仅 1.2010（出现在强几何约束区 \code{W4}），远低于 $1.7 + h_{\max}/\mathrm{OPT}$ 与 $2.5$ 理论包络。
-
-\begin{table}[htbp]
-\centering
-\caption{五大实验族关键工况的近似比上界 $H/\mathrm{LB}$ 汇总（带 $\dagger$ 者已知精确 $\mathrm{OPT}$，表中比值即精确 $H/\mathrm{OPT}$）}
-\label{tab:factors_summary}
-\scriptsize
-\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{@{}llcccccc@{}}
-\toprule
-\rowcolor{gray!12}\tabhead{实验族} & \tabhead{工况 / 分布特征} & \tabhead{\code{nfdh}} & \tabhead{\code{ffdh}} & \tabhead{\code{bfdh}} & \tabhead{\code{sleator}} & \tabhead{\code{skyline\_bl}} & \tabhead{\code{cas}（本文）} \\
-\midrule
-B ($N{=}2000$) & \code{D1} 均匀中小 $[16,256]$       & 1.0949 & 1.0098 & 1.0093 & 1.1863 & 1.1436 & \textbf{1.0101} \\
-B ($N{=}2000$) & \code{D2} 均匀全幅 $[16,1024]$      & 1.3187 & 1.0468 & 1.0341 & 1.3293 & 1.3176 & \textbf{1.0097} \\
-B ($N{=}2000$) & \code{D3} 幂律纹理图集（重尾）      & 1.3054 & 1.0767 & 1.0708 & 1.3989 & 1.3486 & \textbf{1.0332} \\
-B ($N{=}2000$) & \code{D4} 2 的幂贴图 ($W{=}1024$)   & 1.0125 & 1.0099 & 1.0099 & 1.0076 & 1.0076 & \textbf{1.0002} \\
-B ($N{=}2000$) & \code{D5} 2 的幂贴图 ($W{=}1000$)   & 1.4401 & 1.0182 & 1.0182 & 1.6107 & 1.0086 & \textbf{1.0083} \\
-B ($N{=}2000$) & \code{D6} 双峰（20\%大+80\%碎）     & 1.4077 & 1.1162 & 1.1065 & 1.4419 & 1.4373 & \textbf{1.0454} \\
-B ($N{=}2000$) & \code{D7} 零浪费精确 $\mathrm{OPT}^\dagger$ & 1.0745 & 1.0479 & 1.0479 & 1.0864 & 1.0872 & \textbf{1.0228} \\
-\midrule
-C ($N{=}1000$) & \code{W1} 极窄 $[0.02W,0.12W]$      & 1.0515 & 1.0179 & 1.0179 & 1.0926 & 1.1166 & 1.0257 \\
-C ($N{=}1000$) & \code{W3} 亚三分之一 $[0.25W,0.33W]$& 1.1453 & 1.1453 & 1.1453 & 1.7108 & 1.6478 & \textbf{1.1416} \\
-C ($N{=}1000$) & \code{W4} 拼配断崖 $[0.34W,0.49W]$  & 1.2018 & 1.2018 & 1.2018 & 1.2010 & 2.1522 & \textbf{1.2010} \\
-C ($N{=}1000$) & \code{W5} 宽件断崖 $[0.51W,0.65W]$  & 1.0000 & 1.0000 & 1.0000 & 1.0000 & 1.0000 & \textbf{1.0000} \\
-C ($N{=}1000$) & \code{W6} 跨半宽 $[0.35W,0.65W]$    & 1.4206 & 1.0657 & 1.0515 & 1.4877 & 1.8030 & \textbf{1.0109} \\
-\midrule
-D ($N{=}1000$) & \code{AR1} 宽扁（$w{\gg}h$）        & 1.4339 & 1.0520 & 1.0520 & 1.5298 & 1.8006 & \textbf{1.0248} \\
-D ($N{=}1000$) & \code{AR3} 窄高（$w{\ll}h$）        & 1.0368 & 1.0279 & 1.0279 & 1.0522 & 1.1285 & 1.0338 \\
-D ($N{=}1000$) & \code{COR1} 宽高强正相关            & 1.1994 & 1.0708 & 1.0700 & 1.3348 & 1.3103 & \textbf{1.0091} \\
-D ($N{=}1000$) & \code{COR3} 宽高强负相关            & 1.1555 & 1.1367 & 1.1363 & 1.3344 & 1.4763 & \textbf{1.0175} \\
-D ($N{=}1000$) & \code{HV1} 等高（$\sigma_h{=}0$）   & 1.1905 & 1.0064 & 1.0064 & 1.4014 & 1.1896 & \textbf{1.0064} \\
-D ($N{=}1000$) & \code{HV3} 极端高方差               & 1.2036 & 1.0871 & 1.0868 & 1.3694 & 1.2859 & \textbf{1.0385} \\
-\midrule
-E (零浪费$^\dagger$) & \code{ZW\_n10}（精确 OPT）   & 1.4358 & 1.3733 & 1.3733 & 1.4017 & 1.2683 & \textbf{1.1983} \\
-E (零浪费$^\dagger$) & \code{ZW\_n1000}（精确 OPT） & 1.1041 & 1.0757 & 1.0757 & 1.1128 & 1.1133 & \textbf{1.0324} \\
-E (零浪费$^\dagger$) & \code{ZW\_n10000}（精确 OPT）& 1.0389 & 1.0132 & 1.0132 & 1.0607 & 1.0685 & \textbf{1.0124} \\
-E (对抗) & \code{ADV1}$^\dagger$ $1/3$ 拼配陷阱   & 1.1700 & 1.1700 & 1.1700 & 1.5000 & 1.1700 & \textbf{1.1700} \\
-E (对抗) & \code{ADV2}$^\dagger$ 巨高 $+h_{\max}$ & 1.9500 & 1.9500 & 1.9500 & 1.5000 & 1.0000 & \textbf{1.0000} \\
-E (对抗) & \code{ADV3} 交替封层陷阱             & 1.9933 & 1.0083 & 1.0083 & 1.0083 & 1.9933 & \textbf{1.0083} \\
-E (对抗) & \code{ADV4} 异质阶梯陷阱             & 1.1786 & 1.1786 & 1.1786 & 1.3431 & 1.1652 & \textbf{1.0051} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.98\textwidth]{results/figures/fig3_factors_ratio.png}
-\caption{影响近似比的四大类核心因子实测趋势：(a) 规模收敛；(b) 相对宽度比与宽件断崖；(c) 宽高分布与 $W$ 对齐；(d) 长宽比、相关性与高度方差}
-\label{fig:factors_ratio}
-\end{figure}
-
-表~\ref{tab:ablation} 与图~\ref{fig:bonus_ablation}(b) 给出 \code{CAS} 内部设计的消融结果。在 \code{ADV4} 阶梯陷阱上，开启贴高墙对齐把 \code{vf\_wide} 的浪费从 10.30\% 压至 0.51\%（降幅 95\%）；在宽幅与负相关分布（\code{D2}、\code{D6}、\code{COR3}）上 \code{vf\_wide} 较 \code{vf\_tall} 领先 11--13 个百分点，而在窄高、极端高方差与零浪费分布（\code{AR3}、\code{HV3}、\code{D7}）上 \code{vf\_tall} 反向全胜（5/5 种子），证明双策略互补是 \code{CAS} 全场景稳居包络底部的关键。
-
-\begin{table}[htbp]
-\centering
-\caption{CAS 内部消融实验：贴高墙对齐与宽/高双策略互补实测（平均 $H/\mathrm{LB}$）}
-\label{tab:ablation}
-\footnotesize
-\setlength{\tabcolsep}{4.0pt}
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-\rowcolor{gray!12}\tabhead{特征工况} & \tabhead{\code{vf\_wide\_left}} & \tabhead{\code{vf\_wide}} & \tabhead{\code{vf\_tall}} & \tabhead{\code{cas}（本文）} & \tabhead{胜出分支（胜率）} \\
-\midrule
-\code{ADV4\_staircase\_mix} & 1.1030 & \textbf{1.0051} & 1.1474 & \textbf{1.0051} & \code{vf\_wide} (1/1) \\
-\code{D2\_uniform\_full}    & 1.0097 & \textbf{1.0097} & 1.1269 & \textbf{1.0097} & \code{vf\_wide} (5/5) \\
-\code{D3\_powerlaw\_atlas}  & \textbf{1.0264} & 1.0332 & 1.1821 & 1.0332 & \code{vf\_wide} (5/5) \\
-\code{D6\_bimodal}          & 1.0454 & \textbf{1.0454} & 1.1636 & \textbf{1.0454} & \code{vf\_wide} (5/5) \\
-\code{COR3\_neg}            & 1.0233 & \textbf{1.0175} & 1.1469 & \textbf{1.0175} & \code{vf\_wide} (5/5) \\
-\code{AR3\_narrow\_tall}    & 1.0647 & 1.0481 & \textbf{1.0338} & \textbf{1.0338} & \code{vf\_tall} (5/5) \\
-\code{HV3\_extreme\_h}      & 1.0819 & 1.0833 & \textbf{1.0385} & \textbf{1.0385} & \code{vf\_tall} (5/5) \\
-\code{D7\_zero\_waste}      & 1.0343 & 1.0295 & \textbf{1.0228} & \textbf{1.0228} & \code{vf\_tall} (5/5) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.98\textwidth]{results/figures/fig4_bonus_ablation.png}
-\caption{(a) 四类对抗陷阱上的六算法 Bonus 对比；(b) CAS 贴高墙对齐与宽/高双策略消融}
-\label{fig:bonus_ablation}
+\includegraphics[width=0.99\textwidth]{results/figures/fig2_factors.png}
+\caption{三类宽高因子实测：(a) 相对宽度区间；(b) 分布形态与条带宽度对齐；(c) 长宽比、相关性与高度方差}
+\label{fig:factors}
 \end{figure}
 
 %=====================================================================
 \section{Analysis and Comments}
 
-\subsection{时空复杂度与高分辨率宽条带下的性能分化}
+\subsection{复杂度与常数分析}
 
-六个算法的空间开销均为线性 $O(N)$（$N=10\,000$ 时，\code{nfdh}/\code{sleator} 仅存排序与输出数组约 0.4~MiB，\code{cas} 计入双引擎节点池与线段树约 2.6~MiB），时间复杂度差异则直接反映在两张规模实验表（表~\ref{tab:runtime_scale}、表~\ref{tab:highres}）里：
-\begin{enumerate}[leftmargin=1.6em,itemsep=0.25em,topsep=0.14em]
-  \item \textbf{\code{nfdh} 与 \code{sleator}：}核心循环每个矩形仅 $O(1)$ 次比较（$N=10\,000$ 时 \code{ops} 恒为 10\,000），总耗时几乎全在一次 $O(N\log N)$ 排序上，实测稳定在 0.62--0.80~ms，与条带宽度 $W$ 无关。
-  \item \textbf{\code{ffdh} 与 \code{bfdh}：}引入线段树与红黑树后彻底消除了 $O(N^2)$ 退化。在 $N=10\,000, W=1000$ 下，\code{ffdh} 需 27.5 万步（1.02~ms），快于 \code{bfdh} 的 1.28~ms——尽管 \code{bfdh} 仅调用 2.8 万次平衡树接口，但 \code{std::multiset} 每次插入/删除伴随动态堆内存分配与指针跳转，单步常数远高于连续数组迭代线段树。
-  \item \textbf{\code{skyline\_bl} 的伪线性假象与二次退化（中间变量 $S$ 实测验证）：}记录每个实例的终态活跃段数 $S$ 与单件均摊扫描步数 $\code{ops}/N$ 即可看清机制。在 $W=1000, w \in [10,350]$ 下，从 $N=1000$ 增至 $10\,000$，实测终态段数 $S$ 被物理宽度锁在 12--22 段，$\code{ops}/N$ 停留在 22.7--30.1（总计 29.6 万步、1.60~ms），表面形似线性；换入高分辨率条带 $W=50\,000$ 后，实测 $S$ 升至 304--426 段，$\code{ops}/N$ 从 $N=500$ 的 301.0 持续攀升至 $N=10\,000$ 的 1099.2（总计 1099 万步，暴增 37 倍、耗时冲至 25.00~ms），直接验证其工作量受限于 $O(N \cdot S)$ 且 $S$ 随 $W/w_{\min}$ 同步膨胀。
-  \item \textbf{\code{cas} 的常数代价与 $W$ 无关性：}在 $W=1000, N=10\,000$ 上，\code{cas} 运行两套 $O(N\log N)$ 谷底引擎（总计 55.4 万步，4.38~ms），约比 \code{ffdh} 慢 4.3 倍，换取在全幅、幂律、双峰、负相关与极端高方差分布上将额外高度损耗砍掉一半以上。进入 $W=50\,000$ 后，其步数仅随谷底分裂频率微涨至 90.2 万（6.60~ms），反超 \code{skyline\_bl} 达 3.8 倍。
-\end{enumerate}
+五个实现均为 $O(N\log N)$ 时间、$O(N)$ 空间（$N=10\,000$ 时内存占用约 0.4--2.6~MiB）。实测耗时差距来自核心循环常数（表~\ref{tab:runtime}）：\code{nfdh} 与 \code{sleator} 排序后仅做 $O(N)$ 顺序扫描，耗时几乎全在排序（1.58~ms）；\code{ffdh} 用连续数组迭代线段树（2.50~ms），比动态分配结点的红黑树 \code{bfdh}（3.12~ms）更省缓存；\code{cas} 并行运行两套天际线谷底引擎（10.36~ms，约 \code{ffdh} 的 4 倍），在 $N=10\,000$ 下依然保持在十毫秒级，以可接受的常数换取对多类复杂分布的显著高度压缩。
 
-\subsection{影响近似比的全部核心因素剖析}
+\subsection{影响近似比的核心因素剖析}
 
-依据五大实验族的受控对照数据，影响二维纹理装箱近似比的因素可归结为相互耦合的六类，逐项拆解其定量表现与底层机理：
+结合图~\ref{fig:scale}(b) 与图~\ref{fig:factors} 的受控实测，影响近似比的因素集中在五个维度：
 
-\textbf{因素一：输入规模 $N$ 与填缝碎片供给。}如图~\ref{fig:factors_ratio}(a) 所示，无论随机均匀分布（\code{scale}）还是精确零浪费切分（\code{ZW}），\code{cas} 的近似比均随 $N$ 增大呈严格单调下降：在 \code{scale} 上从 $N=10$ 的 1.1592 降至 $N=100$ 的 1.0762、$N=1000$ 的 1.0133，直至 $N=10\,000$ 的 \textbf{1.0023}；在无下界松弛的 \code{ZW} 上亦从 1.1983 降至 \textbf{1.0124}。原因有二：一是小 $N$ 时 $h_{\max}/\mathrm{OPT}$ 占比高，顶部封口与离散取整误差被放大；二是大 $N$ 时落在窄谷宽度 $g$ 以下的小件绝对数量线性增加，为 \code{cas} 的谷底匹配提供了近乎连续的填缝池。相反，\code{nfdh}（收敛到 1.123）与 \code{sleator}（停留在 1.386）受结构性封层与中线隔断限制，即使 $N=10\,000$ 仍无法消除残余浪费。
-
-\textbf{因素二：相对宽度比 $w/W$ 的临界断崖与下界松紧区分。}图~\ref{fig:factors_ratio}(b) 清晰揭示了两条阈值线：
-\begin{itemize}[leftmargin=1.6em,itemsep=0.14em,topsep=0.12em]
-  \item 在 $w \in [0.25W, 0.33W]$（\code{W3}），全宽条带每行可装 3 件，而 \code{sleator} 的半宽 $0.5W$ 每侧仅能装 1 件（每行 2 件），使其比值骤升至 1.7108，\code{cas} 与棚架则稳守 1.142--1.145；
-  \item 在 $w \in [0.34W, 0.49W]$（\code{W4}），任意三件之和超过 $W$，最优解本身被迫每行至多放 2 件，因而存在更紧的二件同行下界 $\mathrm{OPT} \ge \frac{1}{2}\sum h_i$；对比平均宽度 $\bar{w}=0.415W$ 给出的面积下界 $LB_{\mathrm{area}} \approx 0.415\sum h_i$，仅下界松弛比就达 $0.500/0.415 = 1.2048$。这与 \code{cas} 及棚架实测的 1.2010 误差不足 0.4\%，定量证明该 1.2010 几乎全源自三组分 $\mathrm{LB}$ 未纳入 $w > W/3$ 约束，真实 $H/\mathrm{OPT}$ 仍接近 1.00；而静态 \code{skyline\_bl} 飙升至 \textbf{2.1522}，源于高度降序排在后面的稍宽件左端落位撞上邻柱，跳上邻柱顶面形成「悬挑」把整个左列永久封死；
-  \item 跨过 $w > 0.5W$（\code{W5} $[0.51W, 0.65W]$）后，若仅用纯面积下界 $LB_{\mathrm{area}}$，六算法读数会齐刷刷虚高到 1.72；引入引理~1 的宽件下界 $LB_{\mathrm{wide}}$ 后，六算法均还原为精确 \textbf{1.0000}。这说明在评估近似比时，\textbf{下界本身的松紧度}决定着我们是否会把几何必然浪费误判成算法劣化。
-  \item 最能拉开算法档次的是跨中线混排区 \code{W6}（$[0.35W, 0.65W]$）：宽件留下的 $0.35W\text{--}0.49W$ 窄谷恰可被中等件严密回填，\code{cas} 压至 \textbf{1.0109}，显著领先 \code{ffdh}（1.0657）、\code{nfdh}（1.4206）与 \code{skyline\_bl}（1.8030）。
-\end{itemize}
-
-\textbf{因素三：宽高分布形态与条带宽度整除对齐。}实验族 B（图~\ref{fig:factors_ratio}(c)）显示，真实游戏图集常见的幂律重尾（\code{D3}）与双峰混排（\code{D6}）对棚架类打击最大（\code{ffdh} 分别达 1.0767 与 1.1162），因大贴图与小图标混在同层造成严重垂直余量浪费；\code{cas} 依靠谷底回填将两者压低到 \textbf{1.0332} 与 \textbf{1.0454}。更具工程启发的是 \code{D4}（$W=1024$）与 \code{D5}（$W=1000$）对照：完全相同的 2 的幂次贴图，将条带宽度缩小 2.3\% 仅使平均相对宽度 $w/W$ 提高 2.4\%，却因精准跨过整除临界阈值（$2\times 512 > 1000$ 与 $2\times 256 > 500$）产生 18--25 倍非线性放大，令 \code{nfdh} 从 1.0125 跳涨至 1.4401、\code{sleator} 从 1.0076 飙升至 1.6107，而 \code{cas} 把多出的 $488\text{px}$ 侧谷用小贴图无缝回填，仅微涨至 \textbf{1.0083}。
-
-\textbf{因素四：长宽比与宽高相关性。}实验族 D（图~\ref{fig:factors_ratio}(d)）表明：宽扁矩形（\code{AR1}）极易诱发棚架水平断层与 \code{skyline\_bl} 悬挑封死（1.8006），\code{cas} 保持 1.0248；在相同边缘分布区间 $[40,480]$ 下改变宽高相关性，当转为强负相关（\code{COR3}，宽扁板与窄高柱混排）时，\code{ffdh}/\code{bfdh} 的近似比从独立分布的 1.024 暴涨至 1.137（窄高柱先开高层，后续宽扁板进不去高层只能另起炉灶），\code{skyline\_bl} 恶化至 1.476，而 \code{cas} 由 \code{vf\_wide} 主导把比值稳压在 \textbf{1.0175}。
-
-\textbf{因素五：高度方差与 $+h_{\max}$ 效应。}当所有矩形等高（\code{HV1}）时，二维问题退化为一维装箱，层顶垂直浪费彻底消失，\code{ffdh}、\code{bfdh} 与 \code{cas} 共同达到 1.0064。随着高度方差拉大到极端高塔分布（\code{HV3}）与对抗用例 \code{ADV2}（$h_{\max} = \mathrm{OPT} = 1000$），棚架类层顶浪费与 $+h_{\max}$ 项全面暴露：\code{ffdh} 在 \code{HV3} 升至 1.0871、在 \code{ADV2} 暴涨至 \textbf{1.9500}，而 \code{cas} 在 \code{HV3} 自动切换 \code{vf\_tall} 压至 \textbf{1.0385}，在 \code{ADV2} 直接命中精确最优 \textbf{1.0000}。
-
-\textbf{因素六：算法内部对齐与选件策略（消融及边界反例）。}表~\ref{tab:ablation} 量化了 \code{cas} 两项内部设计的真实贡献：贴高墙对齐在 \code{ADV4} 阶梯陷阱上砍掉 95\% 浪费（1.1030 $\to$ 1.0051），在窄高 \code{AR3} 与负相关 \code{COR3} 上砍掉约 25\% 浪费；但也存在一条需如实交代的反例——在幂律重尾 \code{D3} 上，贴高墙（1.0332）略逊于简单左对齐（1.0264，差 0.0068），原因是大量极小图标贴高墙后反而把残余缝留在多个中等宽度的低谷之间、延后了早期大贴图的落位。双策略互补则不存在退化：宽/高两引擎在不同分布上轮流 5/5 全胜，\code{cas} 稳定取两者下包络。
-
-\subsection{Bonus：与已知条带装箱算法全景比较及模型变体}
-
-综合表~\ref{tab:algo_overview}、表~\ref{tab:runtime_scale}、表~\ref{tab:factors_summary} 与图~\ref{fig:bonus_ablation}(a)，本文 \code{CAS} 与五种已知条带装箱算法的对比结论明确分成四档：
 \begin{enumerate}[leftmargin=1.6em,itemsep=0.22em,topsep=0.14em]
-  \item \textbf{对比 \code{NFDH}：}两者均为 $O(N \log N)$，\code{NFDH} 常数快约 6.6 倍（0.66~ms 对 4.38~ms），但因封层不可回填，在常规均匀分布上滞留 12.3\% 浪费，在 2 的幂失配（1.440）与交替封层陷阱 \code{ADV3}（1.993）上逼近其 $2\,\mathrm{OPT}$ 理论下限；\code{CAS} 在 \code{ADV3} 压至 1.008。
-  \item \textbf{对比 \code{FFDH} 与 \code{BFDH}：}经线段树与平衡树加速后两者达到 $O(N \log N)$（1.02~ms、1.28~ms），在等高（\code{HV1} 1.006）与极窄（\code{W1} 1.018）分布上与 \code{CAS} 旗鼓相当，甚至在 \code{W1} 与 \code{AR3} 略优 0.006--0.008（因极窄分布下棚架几乎无层顶高差）。但只要输入出现大跨度宽度（\code{D2}）、重尾/双峰（\code{D3}/\code{D6}）、宽高负相关（\code{COR3}）或单件巨高（\code{HV3}/\code{ADV2}），棚架固有的层顶空间浪费与 $+h_{\max}$ 项便被放大，\code{CAS} 领先 4 至 95 个百分点。
-  \item \textbf{对比 \code{Sleator}：}同样具有严格的绝对 2.5-近似界且速度最快（0.62~ms），在 \code{ADV2} 上（1.500）确实优于棚架类（1.950）。但硬性按 $W/2$ 劈分条带的代价极大：凡是 $w \in (0.25W, 0.33W]$（\code{W3} 1.711）或常规均匀（$N=10\,000$ 仍达 1.386）以及 2 的幂失配（\code{D5} 1.611），均因半宽割裂产生严重的水平浪费。\code{CAS} 通过将 \code{Sleator} 设为证书兜底分支，既继承了其绝对 2.5-近似界，又在实战中彻底摆脱了半宽割裂损耗。
-  \item \textbf{对比 \code{Skyline-BL}：}同属非棚架轮廓法，在小规模零浪费（$N=10$）与 \code{ADV2} 上表现不俗，但暴露出三处致命短板：一是静态高度排序引发悬挑封死（\code{W4} 2.152、\code{AR1} 1.801、\code{ADV3} 1.993）；二是高分辨率宽条带下退化为 $O(N\cdot S)$（$W=50\,000, N=10\,000$ 需 25.0~ms，慢于 \code{CAS} 3.8 倍）；三是缺乏最坏近似比证明。\code{CAS} 以动态谷底选件、势能上界与整数证书同时补齐了这三块短板。
+  \item \textbf{输入规模 $N$（填缝碎片供给）：}在均匀分布上，\code{cas} 随 $N$ 从 10 增至 $10\,000$ 由 1.1592 降至 1.0023（零浪费精确比从 1.1383 降至 1.0126）。小 $N$ 时 $h_{\max}/\mathrm{OPT}$ 占比高、离散边界误差大；大 $N$ 时落在窄谷宽度以下的小矩形数量线性增长，使天际线谷底能被近乎无缝填平。而 \code{nfdh}（1.123）与 \code{sleator}（1.386）因封层与半宽割裂，规模再大也无法消除结构浪费。
+
+  \item \textbf{相对宽度比 $w/W$ 与下界松紧：}图~\ref{fig:factors}(a) 暴露出两个临界点。在 $[0.25W,0.33W]$ 区间，全宽每行可装 3 件，而 \code{sleator} 的半宽 $0.5W$ 每侧只装 1 件（每行 2 件），比值跃升至 1.707；在 $[0.34W,0.49W]$ 区间，任意三件超宽、最优解被迫每行至多 2 件（真实下界 $\frac{1}{2}\sum h_i$ 相对面积下界 $0.415\sum h_i$ 已有 $0.500/0.415 = 1.205$ 倍松弛），与 \code{cas} 实测的 1.207 几乎重合；跨过 $w > 0.5W$（$[0.51W,0.65W]$）后，纯面积比虚高到 1.72，但引入宽件互斥下界 $LB_{\mathrm{wide}}$ 后全部算法均还原为精确 1.000。最能区分算法优劣的是跨中线混排区 $[0.35W,0.65W]$，\code{cas} 靠中件回填宽件侧谷压至 \textbf{1.021}，显著优于 \code{ffdh}（1.072）与 \code{nfdh}（1.423）。
+
+  \item \textbf{宽高分布与条带宽度整除对齐：}图~\ref{fig:factors}(b) 中，全幅均匀（\code{D2}）、幂律重尾（\code{D3}）与双峰（\code{D6}）混合了大块与碎块，\code{ffdh} 因层顶浪费停在 1.046--1.104，\code{cas} 压至 \textbf{1.008--1.045}。对比 2 的幂贴图装入 $W=1024$ 与 $W=1000$：宽度仅缩减 2.3\%，但触发 $2\times 512 > 1000$ 与 $2\times 256 > 500$ 的整除断崖，令 \code{nfdh} 从 1.015 暴涨至 1.438、\code{sleator} 从 1.011 暴涨至 1.623，而 \code{cas} 靠小贴图无缝回填 $488\text{px}$ 侧谷仅从 1.0004 微升至 \textbf{1.0085}。
+
+  \item \textbf{长宽比与宽高相关性：}图~\ref{fig:factors}(c) 显示宽扁分布（\code{AR1}）易放大水平封层损失（\code{nfdh} 1.433、\code{cas} 1.027）。在相同尺寸范围内改变相关性：一旦转为宽扁与窄高混排的强负相关（\code{COR3}），\code{ffdh} 的比值从独立分布的 1.024 飙升至 1.135（窄高件先开高层，后续宽扁件放不进只能另起新层），\code{cas} 凭 \code{VF-Wide} 稳守 \textbf{1.019}。
+
+  \item \textbf{高度方差与 $+h_{\max}$ 效应：}所有矩形等高（\code{HV1}）时层顶浪费归零，\code{ffdh}、\code{bfdh} 与 \code{cas} 同为 1.0068；高度方差拉大至极端高塔分布（\code{HV3}）时，棚架层顶浪费重现（\code{ffdh} 升至 1.089），\code{cas} 由 \code{VF-Tall} 并排消化高塔压至 \textbf{1.037}。
 \end{enumerate}
 
-在工程应用中，纹理图集还存在两类常见模型变体：一是\textbf{允许 $90^\circ$ 旋转}，此时所有矩形可按 $w_i \ge h_i$ 或 $h_i \ge w_i$ 预处理翻转，宽件互斥下界松弛为 $\sum_{\min(w_i, h_i) > W/2} \max(w_i, h_i)$（若强迫窄边水平），负相关分布（\code{COR3}）与宽扁/窄高极端长宽比可被大幅拉平；二是\textbf{要求输出图集宽高同为 2 的幂（GPU POT 约束）}，此时目标从连续最小化 $H$ 转为最小化 $2^{\lceil \log_2 H \rceil}$，只需按本文 \code{CAS} 求出紧凑高度即可直接最小化最终分配的显存页级。
+\subsection{Bonus：与已知条带算法的对比}
 
-\subsection{结论}
+表~\ref{tab:bonus} 汇总了 \code{CAS} 与四种经典条带算法在核心工况下的实测对比。与 \code{NFDH} 和 \code{Sleator} 相比，\code{CAS} 虽然常数慢约 6.5 倍（10.36~ms 对 1.58~ms），但彻底消除了封层与半宽割裂造成的 12\%--62\% 结构性浪费，且通过整数证书完整继承了 \code{Sleator} 的绝对 2.5-近似界；与 \code{FFDH}/\code{BFDH} 相比，在等高（\code{HV1}）和极窄（\code{W1}）场景下两者几乎持平（差 $< 0.006$）且棚架快约 3--4 倍，但只要存在大宽跨度、重尾、双峰、负相关或高方差，\code{CAS} 均可将额外高度损耗再压低一半以上。
 
-\begin{enumerate}[leftmargin=1.8em,itemsep=0.18em,topsep=0.16em]
-  \item 本文提出的认证自适应天际线算法 \code{CAS} 在严格 $O(N \log N)$ 时间与 $O(N)$ 空间内兼具双理论近似界 $\min(2\,\mathrm{OPT} + 0.5h_{\max},\, 1.7\,\mathrm{OPT} + h_{\max}) \le 2.5\,\mathrm{OPT}$；在常规条带 $N=10\,000$ 上仅需 4.38~ms 且达到 $1.0023\times\mathrm{LB}$（零浪费精确 $1.0124\times\mathrm{OPT}$），在全部 180 余组测试中快速证书通过率 100\%。
-  \item 近似比由六类因素共同支配：输入规模 $N$（$10 \to 10\,000$ 推动 \code{CAS} 从 1.159 收敛至 1.002）、相对宽度比 $w/W$ 的 $1/3$ 与 $1/2$ 临界断崖、分布形态与 $W$ 整除对齐（$W$ 从 1024 缩至 1000 令 \code{NFDH}/\code{Sleator} 恶化 43--60 个百分点而 \code{CAS} 仅变 0.8\%）、长宽比与宽高负相关、高度方差及评估下界的松紧度。
-  \item 在与五种已知条带算法的 Bonus 对照中，\code{CAS} 在宽跨度、重尾幂律、双峰、负相关、极端高方差与对抗陷阱上全面占优，并在高分辨率宽条带（$W=50\,000$）上避免 \code{Skyline-BL} 的 37 倍操作数膨胀（6.60~ms 对 25.00~ms）及其悬挑封死退化（1.201 对 2.152）。
-  \item \textbf{适用边界：}上述实测毫秒数仅在本机 GCC \code{-O2} 与非旋转整数坐标模型下成立；在全部矩形极窄（$w_i \le 0.12W$）或高度完全恒定（$\sigma_h = 0$）的退化分布上，线段树 \code{FFDH} 与 \code{CAS} 高度几乎持平（差 $< 0.008$）且速度更快约 4 倍，此时简单棚架法更具性价比。
+\begin{table}[H]
+\centering
+\caption{Bonus 对比：CAS 与四种已知条带算法在代表工况上的平均 $H/\mathrm{LB}$ 与满规模耗时}
+\label{tab:bonus}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\rowcolor{gray!12}\tabhead{对比维度} & \tabhead{\code{nfdh}} & \tabhead{\code{ffdh}} & \tabhead{\code{bfdh}} & \tabhead{\code{sleator}} & \tabhead{\code{cas}（本文）} \\
+\midrule
+$N=10\,000$ 常规耗时 (ms)   & 1.58   & 2.50   & 3.12   & 1.58   & 10.36 \\
+$N=10\,000$ 均匀 / 零浪费比 & 1.123 / 1.040 & 1.005 / 1.015 & 1.004 / 1.015 & 1.386 / 1.063 & \textbf{1.002} / \textbf{1.013} \\
+幂律重尾 / 双峰混排 (\code{D3}/\code{D6}) & 1.300 / 1.421 & 1.078 / 1.104 & 1.077 / 1.093 & 1.394 / 1.443 & \textbf{1.020} / \textbf{1.045} \\
+2 的幂失配 $W{=}1000$ (\code{D5}) & 1.438 & 1.017 & 1.017 & 1.623 & \textbf{1.009} \\
+负相关 / 极端高方差 (\code{COR3}/\code{HV3}) & 1.153 / 1.192 & 1.135 / 1.089 & 1.135 / 1.088 & 1.335 / 1.356 & \textbf{1.019} / \textbf{1.037} \\
+$N=48$ 零浪费可视化 (精确比) & 1.808 & 1.792 & 1.792 & 1.483 & \textbf{1.075} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{结论与局限}
+
+\textbf{结论：}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.14em,topsep=0.1em]
+  \item \code{CAS} 在严格 $O(N\log N)$ 时间内兼具双理论近似界（$\le 2.5\,\mathrm{OPT}$ 且 $\le 1.7\,\mathrm{OPT}+h_{\max}$）；$N=10\,000$ 仅需 10.36~ms，均匀与零浪费分布分别达到 $1.0023\times\mathrm{LB}$ 与 $1.0126\times\mathrm{OPT}$。
+  \item 近似比受规模 $N$、相对宽度 $w/W$（及评估下界松紧）、分布与 $W$ 整除对齐、宽高相关性及高度方差五类因素共同影响。
+  \item \textbf{适用边界：}实测耗时仅在本机 GCC \code{-O2} 与非旋转整数模型下成立；若输入全部极窄（$w_i\le 0.12W$）或高度恒定，线段树 \code{FFDH} 与 \code{CAS} 高度几乎一致且快约 4 倍，性价比更高。
 \end{enumerate}
 
-\subsection{局限}
-
-\begin{enumerate}[leftmargin=1.8em,itemsep=0.18em,topsep=0.16em]
-  \item 除零浪费切分与 \code{ADV1}/\code{ADV2} 外，其余随机分布在 $N \ge 1000$ 时无法求得精确 $\mathrm{OPT}$，表中 $H/\mathrm{LB}$ 在 \code{W4}（$w \in [0.34W, 0.49W]$）等区间仍包含约 15\%--20\% 的下界松弛间隙（源于未纳入对偶可行函数等更强的一维下界）。
-  \item 计时基于 Windows 下 1~ms 粒度的 \code{clock()}；虽经最高 8000 次重复平滑，极小规模（$N \le 20$）上的纳秒级常数差与 \code{HR} 族 $N=500$ 的 \code{nfdh} 读数（0.00~ms）仍受滴答分辨率限制。
-  \item 未实现基于 Steinberg（1997）绝对 2-近似算法的兜底分支，也未把 $90^\circ$ 旋转模式合入主程序做前后实测对照，仅在第 4.3 节做了理论模型分析。
-  \item 全部测试实例均为固定种子合成分布，尚未接入真实大型游戏引擎（如 Unity/Unreal）导出的生产纹理尺寸集验证。
+\textbf{局限：}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.14em,topsep=0.1em]
+  \item 非零浪费随机分布无法求得精确 $\mathrm{OPT}$，如 $[0.34W,0.49W]$ 区间内 $H/\mathrm{LB}$ 仍含约 20\% 下界松弛。
+  \item 计时基于 1~ms 粒度的 \code{clock()}，极小规模（$N\le 20$）虽经数千次重复平滑，仍难分辨亚微秒常数差。
+  \item 本实现仅针对标准无旋转模型，未实现允许 $90^\circ$ 旋转的变体与真实引擎纹理尺寸集实测。
 \end{enumerate}
 
 %=====================================================================
@@ -607,7 +315,6 @@ E (对抗) & \code{ADV4} 异质阶梯陷阱             & 1.1786 & 1.1786 & 1.17
 \bibitem{sleator1980} D. D. K. B. Sleator, ``A 2.5 Times Optimal Algorithm for Packing in Two Dimensions'', Information Processing Letters, 10(1):37--40, (1980)
 \bibitem{burke2004} E. K. Burke, G. Kendall, G. Whitwell, ``A New Placement Heuristic for the Orthogonal Stock-Cutting Problem'', Operations Research, 52(4):655--671, (2004)
 \bibitem{imahori2010} S. Imahori, M. Yagiura, ``The Best-Fit Heuristic for the Rectangular Strip Packing Problem: An Efficient Implementation and the Worst-Case Approximation Ratio'', Computers \& Operations Research, 37(2):325--333, (2010)
-\bibitem{jylanki2010} J. Jyl\"{a}nki, ``A Thousand Ways to Pack the Bin --- A Practical Approach to Two-Dimensional Rectangle Bin Packing'', Technical Report, \url{http://clb.demon.fi/files/RectangleBinPack.pdf}, (2010)
 \end{thebibliography}
 
 %=====================================================================
@@ -620,8 +327,8 @@ E (对抗) & \code{ADV4} 异质阶梯陷阱             & 1.1786 & 1.1786 & 1.17
 \toprule
 \rowcolor{gray!12}\tabhead{成员} & \tabhead{负责的内容} \\
 \midrule
-Member A & 问题建模、宽件下界与 Sleator/CAS 理论近似界证明，CAS 双策略引擎与五种已知条带算法（含线段树/并查集/扫描线校验器）的核心实现，报告第 1--2 章与第 4 章撰写 \\
-Member B & 四层内置自检与对抗用例构造，五大基准实验族与消融脚本编写、批量测速与四张高清图表绘制，报告第 3 章整理、版式核对与 PR 匿名提交包审计 \\
+Member A & 算法设计与核心编码：实现 CAS 贴高墙谷底双引擎、四种已知条带对照算法与扫描线校验器，撰写报告第 1--2 章与第 4 章 \\
+Member B & 测试与交付：编写四组基准数据生成、批量测速与绘图脚本，整理运行时间表与报告第 3 章，核对版式并完成 PR 匿名打包 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -631,7 +338,7 @@ Member B & 四层内置自检与对抗用例构造，五大基准实验族与消
 \section*{Declaration}
 
 \noindent
-We hereby declare that all the work done in this project titled ``Texture Packing: Certified Adaptive Skyline Approximation and Empirical Factor Analysis'' is of our independent effort as a group.
+We hereby declare that all the work done in this project titled ``Texture Packing: Certified Adaptive Skyline Approximation'' is of our independent effort as a group.
 
 \vspace{2.2em}
 \section*{Signatures}
